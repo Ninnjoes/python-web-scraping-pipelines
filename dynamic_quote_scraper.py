@@ -1,13 +1,11 @@
 from playwright.sync_api import sync_playwright
 import pandas as pd
 
-def run_dynamic_scraper(max_pages=3):
+def run_dynamic_scraper(max_pages=10, headless=True):
     all_quotes = []
 
     with sync_playwright() as p:
-        # headless=False: สั่งให้เปิดหน้าต่าง Chrome ขึ้นมาให้เราดูสดๆ
-        # slow_mo=300: หน่วงให้บอทขยับช้าลง 0.3 วินาที จะได้มองตามทัน
-        browser = p.chromium.launch(headless=False, slow_mo=300)
+        browser = p.chromium.launch(headless=headless)
         page = browser.new_page()
 
         url = "https://quotes.toscrape.com/js/"
@@ -59,4 +57,4 @@ def run_dynamic_scraper(max_pages=3):
     print(f"\n✅ เสร็จสิ้น! ดึงข้อมูลด้วย Playwright ได้ทั้งหมด {len(df)} รายการ -> '{output_file}'")
 
 if __name__ == "__main__":
-    run_dynamic_scraper(max_pages=3)
+    run_dynamic_scraper(max_pages=10, headless=True)
