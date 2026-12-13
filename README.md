@@ -1,46 +1,43 @@
-# Automated Web Scraping & Data Extraction Pipelines
+# Automated Web Ingestion & Data Scraping Pipelines
 
-Production-ready Python web scraping pipelines built to extract, clean, and aggregate structured business datasets from both static HTML and dynamic JavaScript-rendered websites.
+Reproducible Python web ingestion pipelines benchmarking structured extraction, normalization, and BI workbook generation across **static paginated HTML catalogs** and **client-rendered JavaScript feeds**.
 
-## Key Capabilities & Engineering Highlights
+> **Public Sandbox Targets (Legal & Reproducible Benchmarks):**
+> * **Static Deep-Crawl Pipeline (`static_book_scraper.py`):** Targets [`books.toscrape.com`](http://books.toscrape.com) — a dedicated public scraping sandbox of **1,000 book catalog items across 50 paginated listing pages** plus individual product detail sub-pages.
+> * **Dynamic JS Pipeline (`dynamic_quote_scraper.py`):** Targets [`quotes.toscrape.com/js/`](https://quotes.toscrape.com/js/) — a client-side JavaScript-rendered sandbox across **10 paginated views**.
 
-- **Static & Deep Scraping (`static_book_scraper.py`)**:
-  - Handles automated pagination (`li.next > a`) and relative URL resolution via `urllib.parse.urljoin`.
-  - Performs multi-level (deep) scraping into individual product pages for category and inventory extraction.
-  - Enforces UTF-8 encoding and Regex-based data sanitization (`re.sub`) to clean dirty currency/stock strings.
-  - Implements request timeouts, HTTP error handling, and polite rate-limiting.
-- **Dynamic JavaScript Scraping (`dynamic_quote_scraper.py`)**:
-  - Uses **Playwright** with headless Chromium to scrape client-side rendered (JS) web applications.
-  - Implements event-driven waiting (`wait_for_selector`) instead of fixed sleeps for stability and speed.
-- **Automated BI Reporting**:
-  - Transforms raw extracted records using **Pandas** into multi-sheet Excel workbooks (`Raw_Data` + aggregated `Summary` analytics).
+---
 
-## Tech Stack
+## Key Engineering Highlights
 
-- **Language**: Python 3
-- **Scraping**: `requests`, `BeautifulSoup4`, `Playwright`
-- **Data Processing & Export**: `pandas`, `openpyxl`, `re`
+1. **Multi-Page & Sub-Page Traversal (`static_book_scraper.py`)**:
+   - Automates `li.next > a` pagination, resolves relative URLs via `urllib.parse.urljoin`, and crawls individual product detail pages to extract breadcrumb categories and exact numeric stock availability.
+   - Enforces configurable HTTP timeouts, UTF-8 decoding, polite rate-limiting, and Regex currency/inventory sanitization (`re.sub`).
+2. **Headless Browser Automation (`dynamic_quote_scraper.py`)**:
+   - Drives headless **Playwright (Chromium)** with deterministic DOM readiness waits (`wait_for_selector("div.quote")`) instead of brittle fixed `sleep` delays.
+3. **Automated Multi-Sheet BI Export**:
+   - Aggregates clean records in **Pandas** and exports multi-sheet **OpenPyXL** Excel workbooks (`Raw_Data` ledger + aggregated category/author summary views).
 
-## Sample Output Preview
+---
 
-| Title | Category | Price_GBP | Rating | Stock_Qty |
-| :--- | :--- | :---: | :---: | :---: |
-| A Light in the Attic | Poetry | 51.77 | 3 | 22 |
-| Sharp Objects | Mystery | 47.82 | 4 | 20 |
-| Sapiens: A Brief History of Humankind | History | 54.23 | 5 | 20 |
+## Production Considerations
 
-## How to Run Locally
+When adapting these ingestion patterns from public sandboxes to production data pipelines:
+- **`robots.txt` & Terms Compliance:** Prefer official REST APIs or licensed data feeds first; verify `robots.txt` directives, `Crawl-delay`, and explicit `User-Agent` identification before crawling public web endpoints.
+- **Retry Budgets & Exponential Backoff:** Wrap HTTP/browser calls in bounded retry policies with jittered exponential backoff on transient `429 Too Many Requests` and `502/503/504` responses, routing permanently failing URLs to a dead-letter quarantine log.
+- **Schema Drift & Selector Guards:** Validate extracted batches against typed schemas (e.g., Pydantic / non-null field thresholds) before overwriting downstream data warehouse tables so upstream DOM changes trigger alerts rather than silent `NULL` corruption.
+- **Idempotent Checkpointing:** Persist raw HTML/JSON snapshots per crawl partition (`crawl_date`) in Bronze storage so downstream parsing fixes never require re-hitting external servers.
+
+---
+
+## Quickstart
 
 ```bash
-# 1. Create and activate virtual environment
 python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# 2. Install dependencies
+source venv/bin/activate
 pip install -r requirements.txt
 playwright install chromium
 
-# 3. Run the scrapers
-python static_book_scraper.py
-python dynamic_quote_scraper.py
+python3 static_book_scraper.py
+python3 dynamic_quote_scraper.py
 ```
